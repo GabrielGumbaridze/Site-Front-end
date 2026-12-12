@@ -1,7 +1,9 @@
 const defaultApiUrl = import.meta.env.DEV
 	? "http://localhost:3000"
 	: "https://site-back-end-rose.vercel.app";
-export const API_URL = (import.meta.env.VITE_API_URL || defaultApiUrl).replace(/\/$/, "");
+export const API_URL = (import.meta.env.VITE_API_URL || defaultApiUrl)
+	.replace(/^VITE_API_URL=/, "")
+	.replace(/\/$/, "");
 
 export function getAdminToken() {
 	return window.localStorage.getItem("rotorlab-admin-token");
