@@ -21,8 +21,19 @@ export default function AccountPage() {
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(mode === "login" ? { email, password } : { name, email, password }),
 			});
-			const data = await response.json();
-			if (!response.ok) throw new Error(data.message || "Request failed.");
+			const responseText = await response.text();
+			let data = {};
+			if (responseText) {
+				try {
+					data = JSON.parse(responseText);
+				} catch {
+					throw new Error(`The server returned an invalid response (HTTP ${response.status}).`);
+				}
+			}
+			if (!response.ok) throw new Error(data.message || `Request failed (HTTP ${response.status}).`);
+			if (mode === "login" && (!data.token || !data.user)) {
+				throw new Error("The server did not return a valid login session.");
+			}
 			if (mode === "register") {
 				setMessage("Account created. You can log in now.");
 				setMode("login");

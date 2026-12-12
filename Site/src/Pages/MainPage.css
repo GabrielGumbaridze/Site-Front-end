@@ -83,6 +83,7 @@ button { cursor: pointer; }
 .pagination button { height: 34px; border: 1px solid #dfe4e7; border-radius: 3px; background: #fff; color: var(--navy); padding: 0 12px; }
 .pagination button:disabled { color: #adb5ba; }
 .store-message { padding: 20px; background: #fff; border: 1px solid #e1e5e7; }
+.store-message.error { color: #9a3f34; }
 .site-footer { min-height: 74px; display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(24px, 10.5vw, 180px); background: #fff; color: #66717a; font-size: 12px; }
 .button { height: 46px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 3px; padding: 0 18px; font-weight: 800; }
 .button-dark { background: #18252c; color: #fff; }

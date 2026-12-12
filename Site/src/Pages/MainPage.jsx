@@ -30,6 +30,7 @@ export default function Home() {
 	const [products, setProducts] = useState([]);
 	const [categories, setCategories] = useState([]);
 	const [loading, setLoading] = useState(true);
+	const [loadError, setLoadError] = useState("");
 	const [search, setSearch] = useState("");
 	const [selectedCategories, setSelectedCategories] = useState([]);
 	const [selectedBrands, setSelectedBrands] = useState([]);
@@ -50,17 +51,21 @@ export default function Home() {
 	useEffect(() => {
 		async function load() {
 			setLoading(true);
+			setLoadError("");
 			try {
 				const [productResponse, categoryResponse] = await Promise.all([
 					fetch(`${API_URL}/api/products`),
 					fetch(`${API_URL}/api/categories`),
 				]);
 				const [productData, categoryData] = await Promise.all([productResponse.json(), categoryResponse.json()]);
+				if (!productResponse.ok) throw new Error(productData.message || "Could not load parts.");
+				if (!categoryResponse.ok) throw new Error(categoryData.message || "Could not load categories.");
 				if (Array.isArray(productData)) setProducts(productData);
 				if (Array.isArray(categoryData)) setCategories(categoryData);
-			} catch {
+			} catch (error) {
 				setProducts([]);
 				setCategories([]);
+				setLoadError(error.message || "Could not connect to the parts server.");
 			} finally {
 				setLoading(false);
 			}
@@ -169,6 +174,8 @@ export default function Home() {
 						<div className="catalog-heading"><div><h2>All parts</h2><span>{count} parts</span></div><label>Sort<select value={sort} onChange={(event) => setSort(event.target.value)}><option value="newest">Newest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Title A to Z</option></select></label></div>
 						{loading ? <p className="store-message">Loading parts...</p> : (
 							<>
+								{loadError && <p className="store-message error" role="alert">{loadError}</p>}
+								{!loadError && filtered.length === 0 && <p className="store-message">No parts match your filters.</p>}
 								<ul className="product-grid">{visible.map((product) => {
 									const specs = product.specs || [];
 									const lead = specs[0]?.value || product.category?.name || "Drone part";

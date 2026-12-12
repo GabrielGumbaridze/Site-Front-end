@@ -1,7 +1,7 @@
-const configuredApiUrl = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "");
-export const API_URL = typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname)
-	? ""
-	: configuredApiUrl;
+const defaultApiUrl = import.meta.env.DEV
+	? "http://localhost:3000"
+	: "https://myidea-back-end.vercel.app";
+export const API_URL = (import.meta.env.VITE_API_URL || defaultApiUrl).replace(/\/$/, "");
 
 export function getAdminToken() {
 	return window.localStorage.getItem("rotorlab-admin-token");
