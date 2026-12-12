@@ -2,129 +2,114 @@ import { useEffect, useState } from "react";
 import { API_URL } from "../Admin/api";
 import "./MainPage.css";
 
-const currency = new Intl.NumberFormat("en-US", {
-	style: "currency",
-	currency: "USD",
-});
+function cartCount() {
+	return JSON.parse(localStorage.getItem("rotorlab-cart") || "[]").reduce((sum, item) => sum + item.quantity, 0);
+}
+function addToCart(product, quantity = 1) {
+	const cart = JSON.parse(localStorage.getItem("rotorlab-cart") || "[]");
+	const existing = cart.find((item) => item._id === product._id);
+	const next = existing
+		? cart.map((item) => item._id === product._id ? { ...item, quantity: Math.min(item.quantity + quantity, product.stock || 10) } : item)
+		: [...cart, { ...product, quantity }];
+	localStorage.setItem("rotorlab-cart", JSON.stringify(next));
+	window.dispatchEvent(new Event("rotorlab-cart-change"));
+}
 
 export default function ProductPage({ productId }) {
-	const [request, setRequest] = useState(() => ({
-		productId,
-		product: null,
-		loading: true,
-		error: "",
-	}));
-	const [imageSelection, setImageSelection] = useState({ productId, index: 0 });
+	const [product, setProduct] = useState(null);
+	const [related, setRelated] = useState([]);
+	const [quantity, setQuantity] = useState(1);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState("");
+	const [cartItems, setCartItems] = useState(() => JSON.parse(localStorage.getItem("rotorlab-cart") || "[]"));
 
 	useEffect(() => {
-		const controller = new AbortController();
+		const syncCartCount = () => setCartItems(JSON.parse(localStorage.getItem("rotorlab-cart") || "[]"));
+		window.addEventListener("rotorlab-cart-change", syncCartCount);
+		return () => window.removeEventListener("rotorlab-cart-change", syncCartCount);
+	}, []);
 
-		async function fetchProduct() {
+	useEffect(() => {
+		let active = true;
+		async function load() {
+			setLoading(true);
+			setError("");
+			setQuantity(1);
 			try {
-				const response = await fetch(`${API_URL}/api/products/${encodeURIComponent(productId)}`, {
-					signal: controller.signal,
-				});
-				const data = await response.json();
-				if (!response.ok) throw new Error(data.message || "Could not load this product.");
-				setRequest({ productId, product: data, loading: false, error: "" });
-			} catch (requestError) {
-				if (requestError.name !== "AbortError") {
-					setRequest({
-						productId,
-						product: null,
-						loading: false,
-						error: requestError.message || "Could not connect to the server.",
-					});
+				const [productResponse, productsResponse] = await Promise.all([
+					fetch(`${API_URL}/api/products/${productId}`),
+					fetch(`${API_URL}/api/products`),
+				]);
+				const productData = await productResponse.json();
+				const productsData = await productsResponse.json();
+				if (!productResponse.ok) throw new Error(productData.message || "Part not found.");
+				if (active) {
+					setProduct(productData);
+					setRelated(Array.isArray(productsData) ? productsData.filter((item) => item._id !== productId).slice(0, 2) : []);
 				}
+			} catch (requestError) {
+				if (active) setError(requestError.message || "Could not load this part.");
+			} finally {
+				if (active) setLoading(false);
 			}
 		}
-
-		fetchProduct();
-		return () => controller.abort();
+		load();
+		return () => { active = false; };
 	}, [productId]);
 
-	const isCurrentRequest = request.productId === productId;
-	const product = isCurrentRequest ? request.product : null;
-	const loading = !isCurrentRequest || request.loading;
-	const error = isCurrentRequest ? request.error : "";
-	const selectedImage = imageSelection.productId === productId ? imageSelection.index : 0;
-	const images = product?.images?.filter((image) => image?.url) || [];
-	const activeImage = images[selectedImage] || images[0];
+	if (loading) return <><Header /><main className="product-detail"><p className="store-message">Loading the part...</p></main></>;
+	if (error) return <><Header /><main className="product-detail"><p className="store-message">{error}</p></main></>;
+
+	const title = product.title || product.name;
+	const lead = product.specs?.[0]?.value || product.category?.name || "Drone part";
 
 	return (
 		<>
-			<header className="main-header">
-				<a className="logo-container" href="/" aria-label="RotorLab home">
-					<span className="logo">RL</span><span>RotorLab</span>
-				</a>
-				<nav className="user-actions" aria-label="Main navigation">
-					<a href="/#products">Shop parts</a>
-					<a className="button button-dark" href="/admin">Admin</a>
-				</nav>
-			</header>
+			<Header />
 			<main className="product-detail">
-				<nav className="product-breadcrumb" aria-label="Breadcrumb">
-					<a href="/">Home</a><span aria-hidden="true">/</span>
-					<a href="/#products">Shop parts</a><span aria-hidden="true">/</span>
-					<span aria-current="page">{product?.name || "Product"}</span>
-				</nav>
-				{loading && <p className="store-message" role="status">Loading product...</p>}
-				{error && <p className="store-message error" role="alert">{error}</p>}
-				{!loading && !error && product && (
-					<article className="product-detail-card">
-						<div className="product-gallery">
-							<div className="product-detail-image">
-								{activeImage
-									? <img src={activeImage.url} alt={product.name} />
-									: <div className="image-placeholder">ROTORLAB<br />COMPONENTS</div>}
-							</div>
-							{images.length > 1 && (
-								<div className="product-thumbnails" aria-label="Product images">
-									{images.map((image, index) => (
-										<button
-											className={`product-thumbnail${selectedImage === index ? " active" : ""}`}
-											type="button"
-											key={image._id || image.url}
-											onClick={() => setImageSelection({ productId, index })}
-											aria-label={`Show product image ${index + 1}`}
-											aria-pressed={selectedImage === index}
-										>
-											<img src={image.url} alt="" />
-										</button>
-									))}
-								</div>
-							)}
+				<nav className="product-breadcrumb" aria-label="Breadcrumb"><a href="#/">Parts</a><span>/</span><a href={`#/?category=${product.category?._id}`}>{product.category?.name}</a><span>/</span><strong>{title}</strong></nav>
+				<article className="product-detail-card">
+					<div className="product-visual"><span>{lead}</span></div>
+					<div className="product-detail-copy">
+						<p className="brand-line">{product.brand} · {product.category?.name}</p>
+						<h1>{title}</h1>
+						<div className="detail-price-stock"><strong>{Number(product.price).toFixed(2)} ₾</strong><span>{product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}</span></div>
+						<p className="product-detail-description">{product.description}</p>
+						<div className="detail-cart-row">
+							<div className="quantity-control"><button type="button" disabled={quantity <= 1} onClick={() => setQuantity((value) => value - 1)}>−</button><span>{quantity}</span><button type="button" disabled={quantity >= product.stock} onClick={() => setQuantity((value) => value + 1)}>+</button></div>
+							<button className="button button-primary" type="button" disabled={product.stock <= 0} onClick={() => addToCart(product, quantity)}>Add to cart</button>
 						</div>
-						<div className="product-detail-copy">
-							<p className="eyebrow">{product.category?.name || "Drone components"}</p>
-							<h1>{product.name}</h1>
-							<p className="product-detail-description">
-								{product.description || "A performance-ready component for your next build."}
-							</p>
-							<p className="product-detail-price">{currency.format(Number(product.price))}</p>
-							<p className={`product-stock${product.stock > 0 ? "" : " sold-out"}`} role="status">
-								{product.stock > 0 ? `${product.stock} in stock` : "Sold out"}
-							</p>
-							<dl className="product-specifications">
-								{product.sku && (
-									<div><dt>SKU</dt><dd>{product.sku}</dd></div>
-								)}
-								<div><dt>Category</dt><dd>{product.category?.name || "Drone components"}</dd></div>
-								<div><dt>Availability</dt><dd>{product.stock > 0 ? "Available" : "Currently unavailable"}</dd></div>
-							</dl>
-							<a className="button button-primary product-back-link" href="/#products">Back to the collection</a>
-						</div>
-					</article>
-				)}
-				{!loading && !error && !product && (
-					<p className="store-message" role="alert">Product not found.</p>
-				)}
+					</div>
+				</article>
+				<div className="detail-bottom">
+					<section className="spec-sheet"><h2>Spec sheet</h2><dl>{product.specs?.map((spec) => <div key={spec.label}><dt>{spec.label}</dt><dd>{spec.value}</dd></div>)}</dl></section>
+					{related.length > 0 && <section className="spec-sheet"><h2>Often bought together</h2><ul className="product-grid">{related.map((item) => (
+						<li className="product-card" key={item._id}>
+							<div className="product-art"><span>{item.specs?.[0]?.value || item.category?.name}</span></div>
+							<div className="product-info"><a href={`#/part/${item._id}`}><strong>{item.title || item.name}</strong></a><span>{item.brand}</span></div>
+							<dl className="product-specs">{item.specs?.slice(0, 3).map((spec) => <div key={spec.label}><dt>{spec.label}</dt><dd>{spec.value}</dd></div>)}</dl>
+							<div className="product-bottom"><span className={item.stock > 0 ? "in-stock" : "out-stock"}>{item.stock > 0 ? `${item.stock} in stock` : "Out of stock"}</span><strong>{Number(item.price).toFixed(2)} ₾</strong><button type="button" disabled={item.stock <= 0} onClick={() => addToCart(item)}>Add</button></div>
+						</li>
+					))}</ul></section>}
+				</div>
 			</main>
-			<footer className="site-footer">
-				<a className="logo-container" href="/"><span className="logo">RL</span><span>RotorLab</span></a>
-				<span>Parts for the next great flight.</span>
-				<a href="/admin">Admin</a>
-			</footer>
+			<footer className="site-footer"><p>RotorLab ships drone parts across Georgia. Prices in Georgian lari.</p><p>Shipping · Returns · <a href="#/admin">Admin</a></p></footer>
+		</>
+	);
+}
+
+function Header() {
+	const cartItems = JSON.parse(localStorage.getItem("rotorlab-cart") || "[]");
+	let user = null;
+	try { user = JSON.parse(localStorage.getItem("rotorlab-user") || "null"); } catch {}
+	return (
+		<>
+			<div className="announcement"><span>Free delivery in Kutaisi over 150 ₾</span><span>Orders before 15:00 ship the same day</span></div>
+			<header className="main-header">
+				<a className="logo-container" href="#/" aria-label="RotorLab home"><span className="logo">RL</span><span>RotorLab</span></a>
+				<label className="search"><span className="sr-only">Search parts</span><input type="search" placeholder="Search parts: 2207, F7, 6S..." /></label>
+				<nav className="user-actions" aria-label="Main navigation"><a href="#/account">{user ? user.name : "Log in"}</a><a className="cart-link" href="#/cart">Cart · {cartItems.reduce((sum, item) => sum + item.quantity, 0)}</a></nav>
+			</header>
 		</>
 	);
 }

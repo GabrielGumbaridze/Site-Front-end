@@ -1,4 +1,7 @@
-export const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "");
+const configuredApiUrl = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "");
+export const API_URL = typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname)
+	? ""
+	: configuredApiUrl;
 
 export function getAdminToken() {
 	return window.localStorage.getItem("rotorlab-admin-token");

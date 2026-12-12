@@ -7,7 +7,8 @@ import { clearAdminSession, getAdminToken } from "./api";
 import "./AdminPage.css";
 
 const productFields = [
-	{ name: "name", type: "text", label: "Product name" },
+	{ name: "title", type: "text", label: "Product name" },
+	{ name: "brand", type: "text", label: "Brand" },
 	{ name: "description", type: "textarea" },
 	{ name: "price", type: "number" },
 	{ name: "stock", type: "number" },
@@ -17,7 +18,7 @@ const productFields = [
 ];
 const productColumns = [
 	{ key: "images", label: "Image", render: (product) => product.images?.[0] && <img src={product.images[0].url} alt="" width="50" /> },
-	{ key: "name" }, { key: "price", render: (product) => `$${Number(product.price).toFixed(2)}` },
+	{ key: "title", label: "Name", render: (product) => product.title || product.name }, { key: "price", render: (product) => `$${Number(product.price).toFixed(2)}` },
 	{ key: "stock" }, { key: "category", render: (product) => product.category?.name },
 ];
 const productFilters = [
@@ -57,7 +58,7 @@ export default function AdminPage() {
 	return (
 		<main className="admin-shell">
 			<header className="admin-topbar">
-				<a className="logo-container" href="/"><span className="logo">RL</span><span>RotorLab Admin</span></a>
+				<a className="logo-container" href="#/"><span className="logo">RL</span><span>RotorLab Admin</span></a>
 				<div><span>{user.name}</span><button type="button" className="button button-light" onClick={logout}>Sign out</button></div>
 			</header>
 			<div className="admin-layout">

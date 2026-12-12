@@ -37,7 +37,7 @@ export default function LoginForm({ onLogin }) {
 
 	return (
 		<main className="admin-login">
-			<a className="back-home" href="/">RotorLab</a>
+			<a className="back-home" href="#/">RotorLab</a>
 			<form onSubmit={handleSubmit} className="admin-login-form">
 				<p className="eyebrow">RotorLab administration</p>
 				<h1>Sign in</h1>
