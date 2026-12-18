@@ -26,7 +26,11 @@ export default function LoginForm({ onLogin }) {
 				setError("This account does not have admin access.");
 				return;
 			}
-			saveAdminSession(data.token, data.user);
+			if (!data.accessToken || !data.user) {
+				setError("The server did not return a valid login session.");
+				return;
+			}
+			saveAdminSession(data.accessToken, data.user);
 			onLogin(data.user);
 		} catch (requestError) {
 			setError(requestError.message || "Could not connect to the server.");

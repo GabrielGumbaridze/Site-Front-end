@@ -7,6 +7,7 @@ function emptyForm(fields) {
 	for (const field of fields) {
 		if (field.type === "checkbox") form[field.name] = true;
 		else if (field.type === "images") form[field.name] = [];
+		else if (field.type === "json") form[field.name] = "[]";
 		else form[field.name] = "";
 	}
 	return form;
@@ -15,6 +16,7 @@ function emptyForm(fields) {
 function toFormValue(field, value) {
 	if (value === undefined || value === null) return emptyForm([field])[field.name];
 	if (field.type === "select" && typeof value === "object") return value._id;
+	if (field.type === "json") return JSON.stringify(value, null, 2);
 	return value;
 }
 
@@ -35,7 +37,6 @@ export default function ResourceAdmin({ resource, title, fields, columns, filter
 		async function loadItems() {
 			setError("");
 			const params = new URLSearchParams({ page: String(page), limit: "10" });
-			if (resource === "products") params.set("includeInactive", "true");
 			for (const [key, value] of Object.entries(filterValues)) {
 				if (value) params.set(key, value);
 			}
@@ -105,6 +106,14 @@ export default function ResourceAdmin({ resource, title, fields, columns, filter
 		for (const field of fields) {
 			const value = form[field.name];
 			if (field.type === "number") body[field.name] = value === "" ? undefined : Number(value);
+			else if (field.type === "json") {
+				try {
+					body[field.name] = JSON.parse(value || "[]");
+				} catch {
+					setError(`${field.label || field.name} must be valid JSON.`);
+					return;
+				}
+			}
 			else if (value === "" && field.type !== "checkbox") body[field.name] = undefined;
 			else body[field.name] = value;
 		}
@@ -137,7 +146,7 @@ export default function ResourceAdmin({ resource, title, fields, columns, filter
 	}
 
 	function renderField(field) {
-		if (field.type === "textarea") return <textarea value={form[field.name]} onChange={(event) => setField(field.name, event.target.value)} />;
+		if (field.type === "textarea" || field.type === "json") return <textarea value={form[field.name]} onChange={(event) => setField(field.name, event.target.value)} />;
 		if (field.type === "checkbox") return <input type="checkbox" checked={!!form[field.name]} onChange={(event) => setField(field.name, event.target.checked)} />;
 		if (field.type === "select") {
 			return (
@@ -173,7 +182,7 @@ export default function ResourceAdmin({ resource, title, fields, columns, filter
 			<form onSubmit={handleSubmit} className="admin-edit-form">
 				<h3>{editingId ? "Edit item" : "Create item"}</h3>
 				{fields.map((field) => (
-					<label className={field.type === "textarea" || field.type === "images" ? "wide-field" : ""} key={field.name}>
+					<label className={field.type === "textarea" || field.type === "json" || field.type === "images" ? "wide-field" : ""} key={field.name}>
 						{field.label || field.name}
 						{renderField(field)}
 					</label>
@@ -193,7 +202,7 @@ export default function ResourceAdmin({ resource, title, fields, columns, filter
 				))}
 				<label>Sort
 					<select value={filterValues.sort || "newest"} onChange={(event) => { setPage(1); setFilterValues((previous) => ({ ...previous, sort: event.target.value })); }}>
-						<option value="newest">Newest</option><option value="oldest">Oldest</option><option value="price">Price: low to high</option><option value="-price">Price: high to low</option><option value="name">Name: A-Z</option>
+						<option value="newest">Newest</option><option value="oldest">Oldest</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="title">Name: A-Z</option>
 					</select>
 				</label>
 			</div>

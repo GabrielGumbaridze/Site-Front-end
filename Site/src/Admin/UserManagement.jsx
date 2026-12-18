@@ -11,7 +11,7 @@ export default function UserManagement({ currentUserId }) {
 		const controller = new AbortController();
 		const params = new URLSearchParams({ page: "1", limit: "50" });
 		if (search.trim()) params.set("search", search.trim());
-		authFetch(`${API_URL}/api/admin/users?${params}`, { signal: controller.signal })
+		authFetch(`${API_URL}/api/users?${params}`, { signal: controller.signal })
 			.then(async (response) => {
 				const data = await response.json();
 				if (!response.ok) throw new Error(data.message || "Could not load users.");
@@ -21,11 +21,12 @@ export default function UserManagement({ currentUserId }) {
 		return () => controller.abort();
 	}, [search, reloadKey]);
 
-	async function updateUser(user, path, body) {
+	async function updateUser(user, action, body) {
 		setError("");
 		try {
-			const response = await authFetch(`${API_URL}/api/admin/users/${user._id}/${path}`, {
-				method: "PATCH",
+			const roleChange = action === "role";
+			const response = await authFetch(`${API_URL}/api/users/${user._id}${roleChange ? "/role" : ""}`, {
+				method: roleChange ? "PATCH" : "PUT",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(body),
 			});

@@ -1,16 +1,16 @@
-# React + Vite
+# RotorLab front end
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React/Vite storefront and admin UI for `FullBack\Myidea_BackEnd`.
 
-Currently, two official plugins are available:
+## Local development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Configure and start the API from `FullBack\Myidea_BackEnd` using its README. The API should listen on `http://localhost:3000`, with `CLIENT_URL=http://localhost:5173`.
+2. From this folder, run `npm install` once and then `npm run dev`.
 
-## React Compiler
+The local front end uses the API at `http://localhost:3000`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Deployment
 
-## Expanding the ESLint configuration
+Set `VITE_API_URL` to the deployed FullBack API origin when building the front end. For example, `VITE_API_URL=https://your-api.example.com`. The production default is `https://myidea-back-end.vercel.app`.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+The API's `CLIENT_URL` must be set to the deployed front-end origin so CORS and Stripe return links work.

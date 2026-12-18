@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { API_URL, authFetch } from "./api";
 
 const cards = [
-	{ key: "productCount", label: "Total products" },
-	{ key: "activeProductCount", label: "Active products" },
-	{ key: "categoryCount", label: "Product categories" },
-	{ key: "customerCount", label: "Customers" },
+	{ key: "products", label: "Total products" },
+	{ key: "outOfStock", label: "Out of stock" },
+	{ key: "categories", label: "Product categories" },
+	{ key: "users", label: "Customers and admins" },
 ];
 
 export default function Dashboard() {

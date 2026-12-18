@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { API_URL } from "../Admin/api";
+import { API_URL, clearUserSession, saveUserSession } from "../Admin/api";
 import "./MainPage.css";
 
 export default function AccountPage() {
@@ -31,7 +31,7 @@ export default function AccountPage() {
 				}
 			}
 			if (!response.ok) throw new Error(data.message || `Request failed (HTTP ${response.status}).`);
-			if (mode === "login" && (!data.token || !data.user)) {
+			if (mode === "login" && (!data.accessToken || !data.user)) {
 				throw new Error("The server did not return a valid login session.");
 			}
 			if (mode === "register") {
@@ -40,10 +40,10 @@ export default function AccountPage() {
 				setPassword("");
 				return;
 			}
-			localStorage.setItem("rotorlab-user-token", data.token);
-			localStorage.setItem("rotorlab-user", JSON.stringify(data.user));
+			saveUserSession(data.accessToken, data.user);
 			setSavedUser(data.user);
 			setMessage("");
+			window.location.hash = "/cart";
 		} catch (error) {
 			setMessage(error.message);
 		}
@@ -63,8 +63,7 @@ export default function AccountPage() {
 						<p>{savedUser.email}</p>
 						<a className="button button-dark" href="#/cart">View cart</a>
 						<button className="account-switch" type="button" onClick={() => {
-							localStorage.removeItem("rotorlab-user-token");
-							localStorage.removeItem("rotorlab-user");
+							clearUserSession();
 							setSavedUser(null);
 							setMode("login");
 						}}>Log out</button>

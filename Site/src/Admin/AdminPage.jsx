@@ -10,7 +10,9 @@ const productFields = [
 	{ name: "title", type: "text", label: "Product name" },
 	{ name: "brand", type: "text", label: "Brand" },
 	{ name: "description", type: "textarea" },
+	{ name: "specs", type: "json", label: "Specs (JSON array)" },
 	{ name: "price", type: "number" },
+	{ name: "stripePriceId", type: "text", label: "Stripe price ID" },
 	{ name: "stock", type: "number" },
 	{ name: "category", type: "select", optionsFrom: "categories", optionLabel: "name" },
 	{ name: "images", type: "images" },
@@ -18,7 +20,7 @@ const productFields = [
 ];
 const productColumns = [
 	{ key: "images", label: "Image", render: (product) => product.images?.[0] && <img src={product.images[0].url} alt="" width="50" /> },
-	{ key: "title", label: "Name", render: (product) => product.title || product.name }, { key: "price", render: (product) => `$${Number(product.price).toFixed(2)}` },
+	{ key: "title", label: "Name", render: (product) => product.title || product.name }, { key: "price", render: (product) => `${Number(product.price).toFixed(2)} ₾` },
 	{ key: "stock" }, { key: "category", render: (product) => product.category?.name },
 ];
 const productFilters = [
@@ -69,7 +71,7 @@ export default function AdminPage() {
 					{tab === "dashboard" && <Dashboard />}
 					{tab === "products" && <ResourceAdmin resource="products" title="Products" fields={productFields} columns={productColumns} filters={productFilters} />}
 					{tab === "categories" && <ResourceAdmin resource="categories" title="Categories" fields={categoryFields} columns={categoryColumns} filters={noFilters} />}
-					{tab === "users" && <UserManagement currentUserId={user.id} />}
+					{tab === "users" && <UserManagement currentUserId={user._id} />}
 				</div>
 			</div>
 		</main>

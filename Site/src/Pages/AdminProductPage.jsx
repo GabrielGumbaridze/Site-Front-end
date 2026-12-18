@@ -7,7 +7,7 @@ export default function ProductPage({ productId }) {
 
 	useEffect(() => {
 		const controller = new AbortController();
-		fetch(`${API_URL}/api/products/${productId}`, { signal: controller.signal })
+		fetch(`${API_URL}/api/shop/products/${productId}`, { signal: controller.signal })
 			.then(async (response) => {
 				const data = await response.json();
 				if (!response.ok) throw new Error(data.message || "Could not load this product.");
@@ -23,8 +23,8 @@ export default function ProductPage({ productId }) {
 		<main className="product-detail">
 			<a href="/">← Back to shop</a>
 			<div className="product-detail-card">
-				{product.images?.[0]?.url ? <img src={product.images[0].url} alt={product.name} /> : <div className="image-placeholder">ROTORLAB COMPONENT</div>}
-				<div><p className="eyebrow">{product.category?.name || "Drone components"}</p><h1>{product.name}</h1><p>{product.description}</p><strong>${Number(product.price).toFixed(2)}</strong><p>{product.stock > 0 ? `${product.stock} in stock` : "Sold out"}</p></div>
+				{product.images?.[0]?.url ? <img src={product.images[0].url} alt={product.title} /> : <div className="image-placeholder">ROTORLAB COMPONENT</div>}
+				<div><p className="eyebrow">{product.category?.name || "Drone components"}</p><h1>{product.title}</h1><p>{product.description}</p><strong>{Number(product.price).toFixed(2)} ₾</strong><p>{product.stock > 0 ? `${product.stock} in stock` : "Sold out"}</p></div>
 			</div>
 		</main>
 	);
